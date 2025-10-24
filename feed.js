@@ -1,52 +1,52 @@
 // feed.js
 
 document.addEventListener("DOMContentLoaded", () => {
-  // 1. Seleciona os elementos da página
+  // 1. Seleciona os elementos da página (sem mudança)
   const welcomeMessage = document.getElementById("welcome-message");
   const logoutButton = document.getElementById("logout-button");
   const videoFeedContainer = document.getElementById("video-feed-container");
   
-  // 2. Pega o token do "cofre" (localStorage)
   const token = localStorage.getItem("accessToken");
 
-  // 3. O "Segurança" da página
   if (!token) {
     window.location.href = "index.html"; 
     return;
   }
 
-  // 4. Busca os dados do usuário
   fetchUserData(token);
-  
-  // 5. Busca os vídeos para o feed
   fetchVideos(token);
 
-  // 6. Configura o botão de Sair
   logoutButton.addEventListener("click", () => {
-    localStorage.removeItem("accessToken"); CVs
+    localStorage.removeItem("accessToken"); 
     window.location.href = "index.html"; 
   });
   
-  // --- NOVO: Event Listener para os Likes (Event Delegation) ---
-  // Adicionamos um único "ouvinte" ao container pai
+  // --- ATUALIZADO: Event Listener Principal (Event Delegation) ---
   videoFeedContainer.addEventListener("click", async (event) => {
-    // 1. Verificamos se o que foi clicado é um botão de like
-    // Usamos .closest() para pegar o botão mesmo se o usuário clicar no ícone ❤️
+    // 1. Lógica de Like (sem mudança)
     const likeButton = event.target.closest(".like-button");
-    
     if (likeButton) {
-      // 2. Se for, pegamos o ID do vídeo que guardamos no data attribute
       const videoId = likeButton.dataset.videoId;
-      
-      // 3. Chamamos nossa nova função para lidar com o like
       await handleLikeClick(videoId, token, likeButton);
+      return; // Para a execução aqui
+    }
+
+    // --- NOVO: Lógica de Enviar Comentário ---
+    // 2. Verificamos se o que foi clicado é um botão de enviar comentário
+    const commentSubmitButton = event.target.closest(".comment-submit-button");
+    if (commentSubmitButton) {
+      // 3. Pegamos o videoId que está no botão
+      const videoId = commentSubmitButton.dataset.videoId;
+      
+      // 4. Chamamos nossa nova função para lidar com o envio
+      await handleCommentSubmit(videoId, token);
     }
   });
 
   
   // --- NOSSAS FUNÇÕES ---
 
-  // (fetchUserData não muda em nada)
+  // (fetchUserData não muda)
   async function fetchUserData(token) {
     try {
       const response = await fetch("http://127.0.0.1:8000/users/me", {
@@ -65,7 +65,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // (fetchVideos não muda em nada)
+  // --- ATUALIZADO: fetchVideos agora também busca os comentários ---
   async function fetchVideos(token) {
     try {
       const response = await fetch("http://127.0.0.1:8000/videos/", {
@@ -75,9 +75,16 @@ document.addEventListener("DOMContentLoaded", () => {
       if (response.ok) {
         const videos = await response.json();
         videoFeedContainer.innerHTML = ""; 
+        
+        // Para cada vídeo, criamos o post E buscamos seus comentários
         videos.forEach(video => {
           const videoElement = createVideoPost(video);
           videoFeedContainer.appendChild(videoElement);
+          
+          // --- NOVO: Chama a função para carregar os comentários ---
+          // Encontra a "caixa" de comentários que acabamos de criar
+          const commentList = videoElement.querySelector(".comment-list");
+          fetchComments(video.id, token, commentList);
         });
       }
     } catch (error) {
@@ -86,13 +93,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // --- ATUALIZADO: Função para criar o post de vídeo ---
+  // --- ATUALIZADO: createVideoPost agora inclui a seção de comentários ---
   function createVideoPost(video) {
-    // Pega a URL do nosso banco
     const videoUrl = video.url;
-    
-    // Tenta extrair o ID do YouTube de uma URL padrão
-    let embedUrl = "https://www.youtube.com/embed/5m4J-1-L-sA"; // URL Padrão
+    let embedUrl = "https://www.youtube.com/embed/5m4J-1-L-sA"; // Padrão
     try {
       const urlObj = new URL(videoUrl);
       if (urlObj.hostname.includes("youtube.com")) {
@@ -101,79 +105,151 @@ document.addEventListener("DOMContentLoaded", () => {
           embedUrl = `https://www.youtube.com/embed/${videoId}`;
         }
       }
-    } catch (e) {
-      console.warn("URL do vídeo não é um link do YouTube válido:", videoUrl);
-    }
+    } catch (e) { console.warn("URL do vídeo não é válida:", videoUrl); }
 
     const article = document.createElement("article");
     article.className = "rounded-lg bg-white p-6 shadow-md";
     
+    // ATUALIZADO: HTML agora tem a seção de comentários
     article.innerHTML = `
-      <h2 class="mb-2 text-xl font-semibold text-gray-900">
-        ${video.title}
-      </h2>
-      <p class="mb-4 text-gray-600">
-        ${video.description}
-      </p>
+      <h2 class="mb-2 text-xl font-semibold text-gray-900">${video.title}</h2>
+      <p class="mb-4 text-gray-600">${video.description}</p>
       <div class="aspect-video">
-        <iframe 
-          class="h-full w-full rounded-lg" 
-          src="${embedUrl}" 
-          title="YouTube video player" 
-          frameborder="0" 
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-          allowfullscreen>
-        </iframe>
+        <iframe class="h-full w-full rounded-lg" src="${embedUrl}" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
       </div>
       
-      <div class="mt-4 flex items-center space-x-4">
-        <<button 
-        class="like-button flex items-center space-x-1 text-gray-500 hover:text-red-500" 
-        data-video-id="${video.id}">
-
-        <span class="text-xl"> ❤️ </span> 
-        <span>Gostei</span>
+      <div class="mt-4 flex items-center space-x-4 border-b pb-4">
+        <button class="like-button flex items-center space-x-1 text-gray-500 hover:text-red-500" data-video-id="${video.id}">
+          <span class="text-xl">♥</span> 
+          <span>Like</span>
         </button>
         <button class="flex items-center space-x-1 text-gray-500 hover:text-indigo-500">
           <span>💬</span>
           <span>Comentar</span>
         </button>
       </div>
+
+      <div class="mt-4 space-y-4">
+        <div class="comment-list space-y-3">
+          </div>
+
+        <div class="flex space-x-2">
+          <input 
+            type="text" 
+            id="comment-input-${video.id}" 
+            class="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500" 
+            placeholder="Escreva um comentário..."
+          >
+          <button 
+            class="comment-submit-button rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            data-video-id="${video.id}"
+          >
+            Enviar
+          </button>
+        </div>
+      </div>
     `;
     return article;
   }
-
-  // --- NOVO: Função para lidar com o clique no Like ---
+  
+  // (handleLikeClick não muda)
   async function handleLikeClick(videoId, token, buttonElement) {
     try {
-      // 1. Chama nossa API de "toggle"
       const response = await fetch(`http://127.0.0.1:8000/videos/${videoId}/like`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+      });
+      if (response.ok) {
+        const result = await response.json();
+        if (result.liked === true) {
+          buttonElement.classList.add("text-red-500");
+          buttonElement.classList.remove("text-gray-500");
+        } else {
+          buttonElement.classList.remove("text-red-500");
+          buttonElement.classList.add("text-gray-500");
+        }
+      } else { alert("Falha ao curtir o vídeo."); }
+    } catch (error) { console.error("Erro ao processar o like:", error); }
+  }
+
+  // --- NOVO: Função para criar o HTML de um comentário ---
+  function createCommentElement(comment) {
+    const commentDiv = document.createElement("div");
+    commentDiv.className = "flex space-x-2 text-sm";
+    
+    // Um avatar simples
+    commentDiv.innerHTML = `
+      <span class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-xs font-semibold text-gray-600">
+        ${comment.owner.full_name.substring(0, 2).toUpperCase()}
+      </span>
+      <div class="flex-1 rounded-md bg-gray-100 px-3 py-2">
+        <span class="font-semibold text-gray-900">${comment.owner.full_name}</span>
+        <p class="text-gray-700">${comment.text}</p>
+      </div>
+    `;
+    return commentDiv;
+  }
+
+  // --- NOVO: Função para buscar os comentários de um vídeo ---
+  async function fetchComments(videoId, token, commentListElement) {
+    try {
+      const response = await fetch(`http://127.0.0.1:8000/videos/${videoId}/comments`, {
+        method: "GET",
+        headers: { "Authorization": `Bearer ${token}` },
+      });
+      if (response.ok) {
+        const comments = await response.json();
+        commentListElement.innerHTML = ""; // Limpa a caixa
+        comments.forEach(comment => {
+          const commentElement = createCommentElement(comment);
+          commentListElement.appendChild(commentElement); // Adiciona na ordem
+        });
+      }
+    } catch (error) {
+      console.error("Erro ao buscar comentários:", error);
+    }
+  }
+
+  // --- NOVO: Função para lidar com o envio de um comentário ---
+  async function handleCommentSubmit(videoId, token) {
+    // 1. Pega o campo de input específico daquele vídeo
+    const inputElement = document.getElementById(`comment-input-${videoId}`);
+    const commentText = inputElement.value;
+
+    // 2. Não envia se o texto estiver vazio
+    if (!commentText.trim()) {
+      return; 
+    }
+
+    try {
+      // 3. Chama a API para criar o comentário
+      const response = await fetch(`http://127.0.0.1:8000/videos/${videoId}/comments`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${token}`,
           "Content-Type": "application/json",
         },
+        body: JSON.stringify({ text: commentText }),
       });
 
       if (response.ok) {
-        const result = await response.json();
+        const newComment = await response.json();
         
-        // 2. Atualiza a cor do botão com base na resposta da API
-        if (result.liked === true) {
-          // Usuário curtiu: Adiciona a classe de cor vermelha
-          buttonElement.classList.add("text-red-500");
-          buttonElement.classList.remove("text-gray-500");
-        } else {
-          // Usuário descurtiu: Remove a classe vermelha
-          buttonElement.classList.remove("text-red-500");
-          buttonElement.classList.add("text-gray-500");
-        }
+        // 4. Sucesso! Cria o elemento HTML do novo comentário
+        const commentElement = createCommentElement(newComment);
+        
+        // 5. Adiciona o novo comentário no topo da lista
+        const commentList = inputElement.closest(".space-y-4").querySelector(".comment-list");
+        commentList.prepend(commentElement); // .prepend() coloca no início
+
+        // 6. Limpa o campo de input
+        inputElement.value = "";
       } else {
-        alert("Falha ao curtir o vídeo. Tente novamente.");
+        alert("Falha ao enviar o comentário. Tente novamente.");
       }
     } catch (error) {
-      console.error("Erro ao processar o like:", error);
-      alert("Erro de conexão ao curtir.");
+      console.error("Erro ao enviar comentário:", error);
+      alert("Erro de conexão ao comentar.");
     }
   }
 
