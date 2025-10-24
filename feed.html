@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feed - EduSocial</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+
+  <nav class="bg-white shadow-md">
+    <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+      <div class="flex h-16 justify-between">
+        <div class="flex items-center">
+          <span class="text-2xl font-bold text-indigo-600">EduSocial</span>
+        </div>
+        <div class="flex items-center">
+          <span id="welcome-message" class="mr-4 font-medium text-gray-700">
+            Carregando...
+          </span>
+          <button 
+            id="logout-button" 
+            class="rounded-md bg-red-500 px-3 py-2 text-sm font-medium text-white hover:bg-red-600"
+          >
+            Sair
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="mx-auto max-w-4xl py-8 sm:px-6 lg:px-8">
+
+    <h1 class="mb-6 text-3xl font-bold tracking-tight text-gray-900">
+      Seu Feed de Aprendizado
+    </h1>
+
+    <div id="video-feed-container" class="space-y-6">
+
+      </div>
+  </main>
+
+  <script src="feed.js"></script>
+</body>
+</html>

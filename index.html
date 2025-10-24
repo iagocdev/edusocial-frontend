@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - EduSocial</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link href="style.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100">
+    <div class="flex min-h-screen items-center justify-center">
+  <div class="w-full max-w-md rounded-lg bg-white p-8 shadow-lg">
+
+    <h1 class="text-center text-3xl font-bold text-gray-900">
+      Bem-vindo ao EduSocial
+    </h1>
+    <p class="mt-2 text-center text-sm text-gray-600">
+      Faça login para continuar aprendendo
+    </p>
+
+    <form id="login-form" class="mt-8 space-y-6">
+
+      <div>
+        <label for="email" class="sr-only">E-mail</label>
+        <input 
+          id="email" 
+          name="email" 
+          type="email" 
+          required
+          class="w-full rounded-md border border-gray-300 px-3 py-2 placeholder-gray-500 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500"
+          placeholder="seu.email@exemplo.com"
+        >
+      </div>
+
+      <div>
+        <label for="password" class="sr-only">Senha</label>
+        <input 
+          id="password" 
+          name="password" 
+          type="password" 
+          required
+          class="w-full rounded-md border border-gray-300 px-3 py-2 placeholder-gray-500 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500"
+          placeholder="Sua senha"
+        >
+      </div>
+
+      <div id="error-message" class="hidden rounded-md bg-red-50 p-4">
+        <p class="text-sm font-medium text-red-800">
+          E-mail ou senha incorretos. Tente novamente.
+        </p>
+      </div>
+
+      <div>
+        <button 
+          type="submit" 
+          class="group relative flex w-full justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+        >
+          Entrar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+  <script src="app.js"></script>
+</body>
+</html>
